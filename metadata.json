@@ -1,0 +1,6 @@
+{
+  "name": "ORBITAL_CMD - Nebula Command",
+  "description": "Interactive orbital command center for kids and explorers to examine Earth via 3D globe, NASA Open API satellite telemetry, APOD, quick targets, and Wikipedia planetary telemetry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
