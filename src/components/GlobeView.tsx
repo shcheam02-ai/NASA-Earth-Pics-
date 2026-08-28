@@ -388,11 +388,13 @@ export const GlobeView: React.FC<GlobeViewProps> = ({
       }
     };
 
-    // Scroll to zoom
+    // Scroll to zoom if modifier key is held, otherwise allow natural page scroll down to discussions
     const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      if (!cameraRef.current) return;
-      cameraRef.current.position.z = Math.max(1.4, Math.min(3.5, cameraRef.current.position.z + e.deltaY * 0.0015));
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) {
+        e.preventDefault();
+        if (!cameraRef.current) return;
+        cameraRef.current.position.z = Math.max(1.4, Math.min(3.5, cameraRef.current.position.z + e.deltaY * 0.0015));
+      }
     };
 
     container.addEventListener('mousedown', onMouseDown);

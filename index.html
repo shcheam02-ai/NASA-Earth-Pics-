@@ -2,6 +2,60 @@
 <html class="dark" lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Global Guard against cross-origin third-party script errors (e.g. Disqus tracking/ad blockers, cross-frame checks) -->
+    <script>
+      (function () {
+        function shouldSuppress(msg, src) {
+          var m = String(msg || '');
+          var s = String(src || '');
+          return (
+            m === 'Script error.' ||
+            m.includes('Script error') ||
+            s.includes('disqus') ||
+            s.includes('disquscdn') ||
+            s.includes('liadm') ||
+            s.includes('rezync') ||
+            m.includes('Blocked a frame') ||
+            m.includes('ResizeObserver loop')
+          );
+        }
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (shouldSuppress(event.message, event.filename)) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              return true;
+            }
+          },
+          true
+        );
+
+        var origOnError = window.onerror;
+        window.onerror = function (message, source, lineno, colno, error) {
+          if (shouldSuppress(message, source)) {
+            return true;
+          }
+          if (typeof origOnError === 'function') {
+            return origOnError.apply(this, arguments);
+          }
+          return false;
+        };
+
+        window.addEventListener(
+          'unhandledrejection',
+          function (event) {
+            var reason = String(event.reason || '');
+            if (shouldSuppress(reason, '')) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ORBITAL_CMD - Nebula Command</title>
     <meta name="description" content="NASA Orbital Command Center for satellite Earth exploration" />

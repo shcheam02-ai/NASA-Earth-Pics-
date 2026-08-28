@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { CommentCount } from 'disqus-react';
-import { ArticleDiscussion } from './ArticleDiscussion';
 import { TargetLocation } from '../types';
 import { soundFx } from '../utils/audio';
 
@@ -226,12 +225,30 @@ export const WikiModal: React.FC<WikiModalProps> = ({ target, initialTab = 'DOSS
           )}
 
           {activeTab === 'DISCUSSIONS' && (
-            <div className="space-y-3">
-              <ArticleDiscussion
-                article={article}
-                shortname="nasa-earth-command-test"
-                language="zh_TW"
-              />
+            <div className="p-6 bg-[#10131a] border border-[#00f0ff]/30 rounded-lg text-center flex flex-col items-center gap-3 font-mono">
+              <div className="p-3 rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff]">
+                <span className="material-symbols-outlined text-2xl">forum</span>
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-[#7df4ff] uppercase tracking-wider">
+                  MISSION TRANSMISSIONS // {target.name}
+                </h4>
+                <p className="text-xs text-[#b9cacb]/80 mt-1 max-w-md">
+                  Community intelligence and Disqus transmissions for {target.name} are active on the primary landing station.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  setTimeout(() => {
+                    document.getElementById('landing-disqus-section')?.scrollIntoView({ behavior: 'smooth' });
+                  }, 120);
+                }}
+                className="mt-2 px-4 py-2 bg-[#00f0ff]/20 hover:bg-[#00f0ff]/30 border border-[#00f0ff] text-[#7df4ff] rounded text-xs font-bold transition-colors cursor-pointer flex items-center gap-2"
+              >
+                <span>OPEN DISQUS COMMS AT LANDING HUB ↓</span>
+              </button>
             </div>
           )}
         </div>

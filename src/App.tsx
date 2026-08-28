@@ -15,6 +15,8 @@ import { WikiModal } from './components/WikiModal';
 import { SatelliteView } from './components/SatelliteView';
 import { RecordsView } from './components/RecordsView';
 import { CoordsPanel } from './components/CoordsPanel';
+import { ArticleDiscussion, Article } from './components/ArticleDiscussion';
+import { CommentCount } from 'disqus-react';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ViewTab>('MISSIONS');
@@ -104,10 +106,14 @@ export default function App() {
     } else if (lower === 'scan') {
       handleInitiateScan();
     } else if (lower === 'disqus' || lower === 'comms' || lower === 'comments') {
-      addLog('CMD', 'Opening Orbital Comms & Disqus discussion channel [shortname: nasa-earth-command-test]...');
-      const targetToOpen = selectedTarget || QUICK_TARGETS[0];
-      setWikiModalTab('DISCUSSIONS');
-      setActiveWikiTarget(targetToOpen);
+      addLog('CMD', 'Navigating to Orbital Comms & Disqus discussion feed at bottom of landing page...');
+      if (activeTab !== 'MISSIONS') {
+        setActiveTab('MISSIONS');
+        setSideTab('DASHBOARD');
+      }
+      setTimeout(() => {
+        document.getElementById('landing-disqus-section')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
     } else if (lower === 'nasa') {
       addLog('CMD', 'Polling NASA Open API backend service status...');
       fetch('/api/nasa/status')
@@ -236,6 +242,18 @@ export default function App() {
     }
   };
 
+  const landingArticle: Article = selectedTarget
+    ? {
+        id: selectedTarget.id,
+        title: `${selectedTarget.name} - Orbital Mission Dossier`,
+        url: selectedTarget.wikiUrl || `https://orbital-cmd.nasa.gov/#target-${selectedTarget.id}`,
+      }
+    : {
+        id: 'orbital-landing-global',
+        title: 'ORBITAL_CMD Planetary Communications Network',
+        url: 'https://orbital-cmd.nasa.gov/#mission-landing',
+      };
+
   return (
     <div id="orbital-app-root" className="h-screen w-screen overflow-hidden flex flex-col bg-[#05070A] text-[#e1e2eb]">
       {/* Top Navigation Bar */}
@@ -251,8 +269,13 @@ export default function App() {
         onToggleAudio={handleToggleAudio}
         onInitiateDiagnostics={handleInitiateDiagnostics}
         onOpenDiscussions={() => {
-          setWikiModalTab('DISCUSSIONS');
-          setActiveWikiTarget(selectedTarget || QUICK_TARGETS[0]);
+          if (activeTab !== 'MISSIONS') {
+            setActiveTab('MISSIONS');
+            setSideTab('DASHBOARD');
+          }
+          setTimeout(() => {
+            document.getElementById('landing-disqus-section')?.scrollIntoView({ behavior: 'smooth' });
+          }, 100);
         }}
       />
 
@@ -270,45 +293,129 @@ export default function App() {
         />
 
         {/* Dynamic Center/Right Content Area based on Active Tab */}
-        <main className={`flex-1 ${isSidebarCollapsed ? 'ml-16' : 'ml-16 md:ml-56 lg:ml-60'} transition-[margin] duration-300 relative flex flex-col overflow-hidden`}>
+        <main className={`flex-1 ${isSidebarCollapsed ? 'ml-16' : 'ml-16 md:ml-56 lg:ml-60'} transition-[margin] duration-300 relative flex flex-col overflow-y-auto overflow-x-hidden scroll-smooth`}>
           {activeTab === 'MISSIONS' && (
-            <div className="w-full h-full grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-4 p-3 md:p-4 overflow-hidden">
-              {/* Central Viewscreen: 3D Holographic Globe + Event Log (3/4 of the page) */}
-              <section className="md:col-span-3 h-full relative rounded-lg border border-[#00f0ff]/30 hud-panel overflow-hidden flex flex-col min-h-[350px] md:min-h-0 shadow-[0_0_20px_rgba(0,240,255,0.08)]">
-                {/* 3D Interactive Three.js Globe */}
-                <div className="relative w-full flex-1 overflow-hidden min-h-0">
-                  <GlobeView
-                    selectedTarget={selectedTarget}
-                    onSelectCoordinates={handleSelectCoordinates}
-                    isScanning={isScanning}
-                    onInitiateScan={handleInitiateScan}
-                    allTargets={QUICK_TARGETS}
+            <div className="w-full flex flex-col">
+              {/* Top Viewscreen and Intelligence Grid (fills initial viewport) */}
+              <div
+                id="orbital-viewscreen-top"
+                className="w-full min-h-[calc(100vh-6.25rem)] grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-4 p-3 md:p-4 shrink-0"
+              >
+                {/* Central Viewscreen: 3D Holographic Globe + Event Log (3/4 of the page) */}
+                <section className="md:col-span-3 h-full relative rounded-lg border border-[#00f0ff]/30 hud-panel overflow-hidden flex flex-col min-h-[400px] md:min-h-0 shadow-[0_0_20px_rgba(0,240,255,0.08)]">
+                  {/* 3D Interactive Three.js Globe */}
+                  <div className="relative w-full flex-1 overflow-hidden min-h-0">
+                    <GlobeView
+                      selectedTarget={selectedTarget}
+                      onSelectCoordinates={handleSelectCoordinates}
+                      isScanning={isScanning}
+                      onInitiateScan={handleInitiateScan}
+                      allTargets={QUICK_TARGETS}
+                    />
+                  </div>
+
+                  {/* Bottom Event Log / Terminal Panel */}
+                  <TerminalLogs
+                    logs={logs}
+                    onCommandSubmit={handleCommandSubmit}
                   />
+                </section>
+
+                {/* Right Panel: SATELLITE INTEL & QUICK TARGETS (1/4 of the page) */}
+                <section className="md:col-span-1 h-full flex flex-col gap-3 md:gap-4 overflow-y-auto min-h-0 pr-0.5">
+                  {/* Quick Targets list */}
+                  <QuickTargets
+                    targets={QUICK_TARGETS}
+                    selectedTarget={selectedTarget}
+                    onSelectTarget={handleSelectTarget}
+                  />
+
+                  {/* Satellite Intel Feed Card */}
+                  <IntelFeed
+                    target={selectedTarget}
+                    isScanning={isScanning}
+                    onOpenWikiModal={(t, initialTab = 'DOSSIER') => {
+                      setWikiModalTab(initialTab);
+                      setActiveWikiTarget(t);
+                    }}
+                  />
+
+                  {/* Quick jump trigger to Disqus at bottom of landing page */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFx.playClick();
+                      document.getElementById('landing-disqus-section')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="w-full py-2.5 px-3 bg-[#10131a] hover:bg-[#00f0ff]/10 border border-[#00f0ff]/30 hover:border-[#00f0ff] text-[#7df4ff] rounded flex items-center justify-between text-xs font-mono transition-colors cursor-pointer shrink-0"
+                    title="Jump down to Disqus community discussions at the bottom of the landing page"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-sm text-[#00f0ff]">chat_bubble</span>
+                      <span className="font-bold">DISQUS COMMS ↓</span>
+                    </div>
+                    <span className="text-[10px] text-[#72ff70] bg-[#72ff70]/10 border border-[#72ff70]/30 px-1.5 py-0.5 rounded">
+                      <CommentCount
+                        shortname='nasa-earth-command-test'
+                        config={{
+                          url: landingArticle.url,
+                          identifier: landingArticle.id,
+                          title: landingArticle.title,
+                        }}
+                      >
+                        Comments
+                      </CommentCount>
+                    </span>
+                  </button>
+                </section>
+              </div>
+
+              {/* Bottom of Landing Page: Disqus Discussions Section */}
+              <section
+                id="landing-disqus-section"
+                className="w-full px-3 md:px-6 py-6 pb-24 max-w-6xl mx-auto"
+              >
+                <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#00f0ff]/20 pb-3">
+                  <div>
+                    <h2 className="text-base font-bold text-[#7df4ff] tracking-wider uppercase font-mono flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#00f0ff] animate-pulse" />
+                      COMMUNITY DISQUS TRANSMISSIONS
+                    </h2>
+                    <p className="text-xs text-[#b9cacb]/80 font-mono mt-0.5">
+                      Mission debriefing & planetary telemetry discussion board at landing base
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFx.playClick();
+                        document.getElementById('orbital-viewscreen-top')?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="flex items-center gap-1.5 text-xs text-[#00f0ff] hover:text-[#7df4ff] font-mono hover:underline cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-sm">arrow_upward</span>
+                      <span>BACK TO TOP</span>
+                    </button>
+                  </div>
                 </div>
 
-                {/* Bottom Event Log / Terminal Panel */}
-                <TerminalLogs
-                  logs={logs}
-                  onCommandSubmit={handleCommandSubmit}
-                />
-              </section>
-
-              {/* Right Panel: SATELLITE INTEL & QUICK TARGETS (1/4 of the page) */}
-              <section className="md:col-span-1 h-full flex flex-col gap-3 md:gap-4 overflow-y-auto min-h-0 pr-0.5">
-                {/* Quick Targets list */}
-                <QuickTargets
-                  targets={QUICK_TARGETS}
-                  selectedTarget={selectedTarget}
-                  onSelectTarget={handleSelectTarget}
-                />
-
-                {/* Satellite Intel Feed Card */}
-                <IntelFeed
-                  target={selectedTarget}
-                  isScanning={isScanning}
-                  onOpenWikiModal={(t, initialTab = 'DOSSIER') => {
-                    setWikiModalTab(initialTab);
-                    setActiveWikiTarget(t);
+                <ArticleDiscussion
+                  article={landingArticle}
+                  shortname="nasa-earth-command-test"
+                  language="zh_TW"
+                  availableTargets={QUICK_TARGETS.map(t => ({ id: t.id, name: t.name }))}
+                  selectedTargetId={selectedTarget?.id || 'global'}
+                  onSelectTargetId={(id) => {
+                    if (id === 'global') {
+                      setSelectedTarget(null);
+                    } else {
+                      const found = QUICK_TARGETS.find(t => t.id === id);
+                      if (found) handleSelectTarget(found);
+                    }
+                  }}
+                  onScrollToTop={() => {
+                    document.getElementById('orbital-viewscreen-top')?.scrollIntoView({ behavior: 'smooth' });
                   }}
                 />
               </section>
