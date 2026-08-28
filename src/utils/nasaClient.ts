@@ -92,3 +92,17 @@ export async function fetchNasaMars(): Promise<{ success: boolean; data?: NasaMa
     return { success: false, error: err?.message || 'Network failure connecting to NASA backend' };
   }
 }
+
+export async function fetchNasaNeo(): Promise<{ success: boolean; data?: any; error?: string }> {
+  try {
+    const res = await fetch('/api/nasa/neo');
+    const body = await res.json();
+    if (!res.ok) {
+      return { success: false, error: body?.error || `HTTP ${res.status}` };
+    }
+    return { success: true, data: body };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Network failure connecting to NASA backend' };
+  }
+}
+

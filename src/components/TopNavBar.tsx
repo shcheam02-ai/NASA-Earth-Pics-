@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CommentCount } from 'disqus-react';
 import { ViewTab } from '../types';
 import { soundFx } from '../utils/audio';
 import { checkNasaApiStatus, NasaStatus } from '../utils/nasaClient';
@@ -10,6 +11,7 @@ interface TopNavBarProps {
   isAudioMuted: boolean;
   onToggleAudio: () => void;
   onInitiateDiagnostics: () => void;
+  onOpenDiscussions?: () => void;
 }
 
 export const TopNavBar: React.FC<TopNavBarProps> = ({
@@ -19,6 +21,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   isAudioMuted,
   onToggleAudio,
   onInitiateDiagnostics,
+  onOpenDiscussions,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [nasaStatus, setNasaStatus] = useState<NasaStatus | null>(null);
@@ -134,6 +137,34 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             {isAudioMuted ? 'volume_off' : 'volume_up'}
           </span>
         </button>
+
+        {/* Disqus Comms Badge */}
+        {onOpenDiscussions && (
+          <button
+            onClick={() => {
+              soundFx.playClick();
+              onOpenDiscussions();
+            }}
+            title="Open Orbital Disqus Communications"
+            className="font-mono text-[10px] px-2 py-1 rounded border border-[#00f0ff]/30 bg-[#10131a] hover:border-[#00f0ff] text-[#7df4ff] flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[13px] text-[#00f0ff]">forum</span>
+            <span className="hidden sm:inline">DISQUS:</span>
+            <span className="text-[#72ff70] font-bold">
+              <CommentCount
+                shortname='nasa-earth-command-test'
+                config={{
+                  url: 'https://orbital-cmd.nasa.gov/#mission-global',
+                  identifier: 'orbital-global-station',
+                  title: 'ORBITAL_CMD Global Planetary Transmissions',
+                }}
+              >
+                {/* Placeholder Text */}
+                Comments
+              </CommentCount>
+            </span>
+          </button>
+        )}
 
         {/* NASA Open API Status Badge */}
         <button

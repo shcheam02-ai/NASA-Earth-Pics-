@@ -24,6 +24,7 @@ export default function App() {
   const [logs, setLogs] = useState<LogMessage[]>(INITIAL_LOGS);
   const [scannedTargets, setScannedTargets] = useState<TargetLocation[]>([]);
   const [activeWikiTarget, setActiveWikiTarget] = useState<TargetLocation | null>(null);
+  const [wikiModalTab, setWikiModalTab] = useState<'DOSSIER' | 'DISCUSSIONS'>('DOSSIER');
   const [showCoordsModal, setShowCoordsModal] = useState(false);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [currentSector, setCurrentSector] = useState('SECTOR_07');
@@ -99,9 +100,14 @@ export default function App() {
     addLog('CMD', `> ${cmd}`);
 
     if (lower === 'help') {
-      addLog('SYSTEM', 'Available commands: scan, canyon, reef, pyramids, everest, coords, nasa, apod, epic, mars, clear, ping');
+      addLog('SYSTEM', 'Available commands: scan, canyon, reef, pyramids, everest, coords, nasa, apod, epic, mars, neo, disqus, comms, clear, ping');
     } else if (lower === 'scan') {
       handleInitiateScan();
+    } else if (lower === 'disqus' || lower === 'comms' || lower === 'comments') {
+      addLog('CMD', 'Opening Orbital Comms & Disqus discussion channel [shortname: nasa-earth-command-test]...');
+      const targetToOpen = selectedTarget || QUICK_TARGETS[0];
+      setWikiModalTab('DISCUSSIONS');
+      setActiveWikiTarget(targetToOpen);
     } else if (lower === 'nasa') {
       addLog('CMD', 'Polling NASA Open API backend service status...');
       fetch('/api/nasa/status')
@@ -152,6 +158,19 @@ export default function App() {
           }
         })
         .catch(err => addLog('WARN', `Mars fetch error: ${err.message}`));
+    } else if (lower === 'neo') {
+      addLog('CMD', 'Requesting Near Earth Objects telemetry from /api/nasa/neo...');
+      fetch('/api/nasa/neo')
+        .then(async r => {
+          const body = await r.json();
+          if (r.ok) {
+            const elementCount = body.element_count || 0;
+            addLog('SAT', `NASA NEO DOWNLINK: Tracking ${elementCount} Near-Earth Asteroid orbits.`);
+          } else {
+            addLog('WARN', `NASA NEO HTTP ${r.status}: ${JSON.stringify(body)}`);
+          }
+        })
+        .catch(err => addLog('WARN', `NEO fetch error: ${err.message}`));
     } else if (lower === 'clear') {
       setLogs([]);
       addLog('SYSTEM', 'Terminal event log buffer cleared.');
@@ -231,6 +250,10 @@ export default function App() {
         isAudioMuted={isAudioMuted}
         onToggleAudio={handleToggleAudio}
         onInitiateDiagnostics={handleInitiateDiagnostics}
+        onOpenDiscussions={() => {
+          setWikiModalTab('DISCUSSIONS');
+          setActiveWikiTarget(selectedTarget || QUICK_TARGETS[0]);
+        }}
       />
 
       {/* Main Workspace Frame */}
@@ -283,7 +306,10 @@ export default function App() {
                 <IntelFeed
                   target={selectedTarget}
                   isScanning={isScanning}
-                  onOpenWikiModal={(t) => setActiveWikiTarget(t)}
+                  onOpenWikiModal={(t, initialTab = 'DOSSIER') => {
+                    setWikiModalTab(initialTab);
+                    setActiveWikiTarget(t);
+                  }}
                 />
               </section>
             </div>
@@ -322,10 +348,11 @@ export default function App() {
         />
       )}
 
-      {/* Wikipedia Telemetry Modal */}
+      {/* Wikipedia Telemetry & Discussions Modal */}
       {activeWikiTarget && (
         <WikiModal
           target={activeWikiTarget}
+          initialTab={wikiModalTab}
           onClose={() => setActiveWikiTarget(null)}
         />
       )}

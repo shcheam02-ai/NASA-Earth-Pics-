@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CommentCount } from 'disqus-react';
 import { TargetLocation, SensorMode } from '../types';
 import { soundFx } from '../utils/audio';
 import { fetchNasaApod, fetchNasaEpic, NasaApod, NasaEpicItem } from '../utils/nasaClient';
@@ -6,7 +7,7 @@ import { fetchNasaApod, fetchNasaEpic, NasaApod, NasaEpicItem } from '../utils/n
 interface IntelFeedProps {
   target: TargetLocation | null;
   isScanning: boolean;
-  onOpenWikiModal: (target: TargetLocation) => void;
+  onOpenWikiModal: (target: TargetLocation, initialTab?: 'DOSSIER' | 'DISCUSSIONS') => void;
 }
 
 type IntelSource = 'TARGET' | 'NASA_APOD' | 'NASA_EPIC';
@@ -426,34 +427,59 @@ export const IntelFeed: React.FC<IntelFeedProps> = ({
           </div>
         )}
 
-        {/* Wikipedia Link & Sensor Tag */}
-        <div className="mt-auto pt-2 border-t border-[#00f0ff]/20 flex flex-wrap items-center justify-between gap-1">
-          {target ? (
-            <button
-              onClick={() => {
-                soundFx.playClick();
-                onOpenWikiModal(target);
-              }}
-              className="flex items-center gap-1.5 text-[#00f0ff] hover:text-[#7df4ff] font-mono text-xs font-bold hover:underline transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-sm" data-icon="open_in_new">
-                open_in_new
-              </span>
-              WIKI_ARCHIVE
-            </button>
-          ) : (
-            <a
-              href="https://en.wikipedia.org/wiki/Earth"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 text-[#00f0ff]/60 hover:text-[#00f0ff] font-mono text-xs transition-colors"
-            >
-              <span className="material-symbols-outlined text-sm" data-icon="open_in_new">
-                open_in_new
-              </span>
-              WIKI_ARCHIVE
-            </a>
-          )}
+        {/* Wikipedia Link, Disqus Comms, & Sensor Tag */}
+        <div className="mt-auto pt-2 border-t border-[#00f0ff]/20 flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex items-center gap-2">
+            {target ? (
+              <>
+                <button
+                  onClick={() => {
+                    soundFx.playClick();
+                    onOpenWikiModal(target, 'DOSSIER');
+                  }}
+                  className="flex items-center gap-1 text-[#00f0ff] hover:text-[#7df4ff] font-mono text-xs font-bold hover:underline transition-colors cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-sm" data-icon="open_in_new">
+                    open_in_new
+                  </span>
+                  WIKI
+                </button>
+                <button
+                  onClick={() => {
+                    soundFx.playClick();
+                    onOpenWikiModal(target, 'DISCUSSIONS');
+                  }}
+                  className="flex items-center gap-1 text-[#72ff70] hover:text-[#00f0ff] font-mono text-[11px] transition-colors cursor-pointer bg-[#72ff70]/10 hover:bg-[#72ff70]/20 border border-[#72ff70]/30 px-1.5 py-0.5 rounded"
+                  title="View Disqus community discussions for this target"
+                >
+                  <span className="material-symbols-outlined text-[13px]">chat_bubble</span>
+                  <CommentCount
+                    shortname='nasa-earth-command-test'
+                    config={{
+                      url: target.wikiUrl,
+                      identifier: target.id,
+                      title: `${target.name} - Orbital Mission Dossier`,
+                    }}
+                  >
+                    {/* Placeholder Text */}
+                    Comments
+                  </CommentCount>
+                </button>
+              </>
+            ) : (
+              <a
+                href="https://en.wikipedia.org/wiki/Earth"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1 text-[#00f0ff]/60 hover:text-[#00f0ff] font-mono text-xs transition-colors"
+              >
+                <span className="material-symbols-outlined text-sm" data-icon="open_in_new">
+                  open_in_new
+                </span>
+                WIKI_ARCHIVE
+              </a>
+            )}
+          </div>
 
           <span className="font-mono text-[10px] text-[#00f0ff]/60">
             {activeSource === 'NASA_APOD'
