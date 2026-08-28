@@ -403,7 +403,7 @@ export default function App() {
                 <ArticleDiscussion
                   article={landingArticle}
                   shortname="nasa-earth-command-test"
-                  language="zh_TW"
+                  language="en_US"
                   availableTargets={QUICK_TARGETS.map(t => ({ id: t.id, name: t.name }))}
                   selectedTargetId={selectedTarget?.id || 'global'}
                   onSelectTargetId={(id) => {

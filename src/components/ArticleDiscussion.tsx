@@ -104,7 +104,7 @@ export class ArticleDiscussion extends Component<ArticleDiscussionProps> {
 
   render() {
     const shortname = this.props.shortname || 'nasa-earth-command-test';
-    const language = this.props.language || 'zh_TW';
+    const language = this.props.language || 'en_US';
 
     // Safe callbacks preventing undefined is not a function inside embed.js
     const safeCallbacks = {
@@ -124,7 +124,7 @@ export class ArticleDiscussion extends Component<ArticleDiscussionProps> {
       url: this.props.article.url,
       identifier: this.props.article.id,
       title: this.props.article.title,
-      language: language,
+      language: language === 'en_US' ? 'en' : language,
       ...safeCallbacks,
     };
 
@@ -142,7 +142,7 @@ export class ArticleDiscussion extends Component<ArticleDiscussionProps> {
                   ORBITAL DISCUSSIONS // {this.props.article.title}
                 </span>
                 <span className="text-[9px] bg-[#00f0ff]/15 text-[#00f0ff] px-1.5 py-0.5 rounded border border-[#00f0ff]/30">
-                  {language}
+                  {language === 'en_US' || language === 'en' ? 'en_US (English)' : language}
                 </span>
               </div>
               <p className="text-[11px] text-[#b9cacb]/70 truncate max-w-lg">

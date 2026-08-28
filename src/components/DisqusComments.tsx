@@ -16,7 +16,7 @@ interface DisqusCommentsProps {
 export const DisqusComments: React.FC<DisqusCommentsProps> = ({
   article,
   shortname = 'nasa-earth-command-test',
-  language = 'zh_TW',
+  language = 'en_US',
 }) => {
   const [hasError, setHasError] = useState(false);
 
@@ -24,7 +24,7 @@ export const DisqusComments: React.FC<DisqusCommentsProps> = ({
     url: article.url,
     identifier: article.id,
     title: article.title,
-    language: language, // e.g. for Traditional Chinese (Taiwan) as requested
+    language: language === 'en_US' ? 'en' : language, // English (US)
   };
 
   const commentCountConfig = {
